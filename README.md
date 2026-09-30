@@ -19,9 +19,10 @@ packages (linked through hand-written FFI bindings).
 ```console
 
 $ sudo apt install libturbojpeg0-dev libjpeg-dev build-essential
+
 $ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 $ cargo build --release
-    Finished `release` profile [optimized] target(s)
+    
 $ sudo cp target/release/jpws-rs /usr/bin
 $ jpws-rs
 

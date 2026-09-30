@@ -18,17 +18,17 @@ packages (linked through hand-written FFI bindings).
 
 ```console
 
-user1@linuxbox:~/jpws/rust_port$ sudo apt install libturbojpeg0-dev libjpeg-dev build-essential
-user1@linuxbox:~/jpws/rust_port$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-user1@linuxbox:~/jpws/rust_port$ cargo build --release
+$ sudo apt install libturbojpeg0-dev libjpeg-dev build-essential
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+$ cargo build --release
     Finished `release` profile [optimized] target(s)
-user1@linuxbox:~/jpws/rust_port$ sudo cp target/release/jpws-rs /usr/bin
-user1@linuxbox:~/Desktop$ jpws-rs
+$ sudo cp target/release/jpws-rs /usr/bin
+$ jpws-rs
 
 Usage: jpws-rs [-alt] <cover_image> <pwsh_script>
        jpws-rs --info
 
-user1@linuxbox:~/Desktop$ jpws-rs dragon.jpg sinewave.ps1
+$ jpws-rs dragon.jpg sinewave.ps1
 
 Saved JPG-PowerShell polyglot image: jpws_10a2f7c934bd1.jpg (121098 bytes).
 
@@ -130,8 +130,9 @@ extra bytes after the close marker survive, they are more likely to be ignored b
 
 ## Cover Image Compatibility
 
-The cover image must not contain any ***"#>" (0x23, 0x3E)*** byte sequence, apart from the ***jpws-rs*** required sequences. If the cover image contains a
-close-comment "#>" sequence, ***PowerShell*** will close the comment too early and then try to execute ***JPG*** bytes and the script will fail.
+The cover image must not contain any ***"#>" (0x23, 0x3E)*** byte sequence, apart from the ***jpws-rs*** required sequences.  
+
+If the cover image contains a close-comment "#>" sequence, ***PowerShell*** will close the comment too early and then try to execute ***JPG*** bytes and the script will fail.
 
 ***jpws-rs*** checks for these sequences and modifies the cover image when needed.
 
@@ -246,12 +247,12 @@ You can then paste the image address as part of the ***wget*** or ***iwr*** comm
 
 Linux:
 ```console
-wget -O game.jpg "https://pbs.twimg.com/media/GhZTR8BXgAACc9Q?format=jpg&name=medium";pwsh game.jpg
+$ wget -O game.jpg "https://pbs.twimg.com/media/GhZTR8BXgAACc9Q?format=jpg&name=medium";pwsh game.jpg <script_arguments>
 ```
 
 Windows:
 ```console
-iwr -OutFile Game.ps1 "https://pbs.twimg.com/media/GhZTR8BXgAACc9Q?format=jpg&name=medium";.\Game.ps1
+G:\demo> iwr -OutFile Game.ps1 "https://pbs.twimg.com/media/GhZTR8BXgAACc9Q?format=jpg&name=medium";.\Game.ps1 <script_arguments>
 ```
 
 Alternatively, just manually save/download the image from ***X-Twitter*** (Click image within the post to fully expand it before saving).
@@ -259,17 +260,16 @@ Alternatively, just manually save/download the image from ***X-Twitter*** (Click
 To run the script embedded within the image using Linux, just enter the following command within a terminal.
 
 ```console
-$ pwsh your_downloaded_image_name.jpg
+$ pwsh your_downloaded_image_name.jpg <script_arguments>
 ```
 For Windows, after downloading the image from ***X-Twitter***, you will need to rename the ***.jpg*** file extension to ***.ps1***, also, depending on the Windows/PowerShell execution policy,
 you will probably need to unblock the file before you can run the embedded script. 
 
 ```console
-G:\demo> ren your_downloaded_image_name.jpg your_downloaded_image_name.ps1
+G:\demo> ren your_downloaded_image_name.jpg your_downloaded_image_name.ps1 
 G:\demo> Unblock-File your_downloaded_image_name.ps1 
-G:\demo> powershell (or pwsh) -ExecutionPolicy Bypass -File .\your_downloaded_image_name.ps1
+G:\demo> powershell (or pwsh) -ExecutionPolicy Bypass -File .\your_downloaded_image_name.ps1 <script_arguments>
 ```
-https://github.com/user-attachments/assets/2e49ea69-7e33-4b43-bcba-cb0a9678a4f7
 
 ## Limits
 
@@ -281,9 +281,16 @@ Current limits enforced by the program:
  Script size: maximum about 10 KB  
  
  ***PowerShell*** scripts that use a top "script-level" ***param(...) block*** do ***not work reliably*** when embedded within an image.  
+ 
  Depending on the script, the embedded ***param*** block is either ignored (the script still runs, but its named parameters do not bind) or it stops the script from running at all.  
+ 
  This is because the embedded script runs after a leading ***"cls;"***, so the ***param*** block is no longer the first statement, and only comments or blank lines (and sometimes a #requires statement) are allowed before it.  
- ***jpws-rs*** detects a leading ***param*** block and prints a warning, but still generates the image. To read runtime switches, use ***$args*** instead, e.g. ***$Music = $args -contains '-Music'***. A ***param*** block inside a function, rather than at the top of the script, is fine.  
+ 
+ ***jpws-rs*** detects a leading ***param*** block and prints a warning, but still generates the image.  
+ 
+ To read runtime switches, use ***$args*** instead, e.g. ***$Music = $args -contains '-Music'***.  
+ 
+ A ***param*** block inside a function, rather than at the top of the script, is fine.  
   
 Cover image dimensions: at least 400x400 pixels  
 Cover image dimensions: no more than 8192 pixels in either dimension  
@@ -306,7 +313,11 @@ The default and ***"-alt"*** option tails are both workarounds for that black-bo
 
 ## Relationship To The C++ Version
 
-***jpws-rs*** is a from-scratch ***Rust*** port of the original C++ [***jpws***](https://github.com/CleasbyCode/jpws) and is designed to be byte-for-byte identical in its output (the generated polyglot is deterministic; only the random output filename differs). The image pipeline uses hand-written FFI bindings to ***libjpeg-turbo*** plus two small C shims (`cshim/warning_check.c` and `cshim/stb_resize.c`) that include the same vendored ***stb*** header as the C++ version, so encoding, resizing and the tail warning check match the C++ tool exactly.
+***jpws-rs*** is a from-scratch ***Rust*** port of the original C++ [***jpws***](https://github.com/CleasbyCode/jpws).   
+
+It is designed to be byte-for-byte identical in its output (the generated polyglot is deterministic; only the random output filename differs).  
+
+The image pipeline uses hand-written FFI bindings to ***libjpeg-turbo*** plus two small C shims (`cshim/warning_check.c` and `cshim/stb_resize.c`) that include the same vendored ***stb*** header as the C++ version, so encoding, resizing and the tail warning check match the C++ tool exactly.
 
 ## Third-Party Libraries
 
@@ -315,6 +326,7 @@ This project makes use of the following third-party libraries:
 [stb_image_resize2](https://github.com/nothings/stb) by Sean Barrett (“nothings”) — the same vendored header used by the C++ version, compiled through the `cshim/stb_resize.c` shim.
 
 libjpeg-turbo (see [***LICENSE***](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md) file) — used through hand-written FFI bindings to `libturbojpeg`, with `libjpeg` for the tail warning check.
-{This software is based in part on the work of the Independent JPEG Group.}
+{This software is based in part on the work of the Independent JPEG Group.}  
+
 
 ***Rust*** crates: [`libc`](https://crates.io/crates/libc) (system calls and C FFI types) and [`cc`](https://crates.io/crates/cc) (build-time compilation of the C shims).

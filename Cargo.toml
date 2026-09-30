@@ -1,0 +1,23 @@
+[package]
+name = "jpws_rs"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[[bin]]
+name = "jpws-rs"
+path = "src/main.rs"
+
+[lib]
+name = "jpws_rs"
+path = "src/lib.rs"
+
+[dependencies]
+libc = "0.2"
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1

@@ -31,11 +31,26 @@ Usage: jpws-rs [-alt] <cover_image> <pwsh_script>
 
 $ jpws-rs dragon.jpg sinewave.ps1
 
-Saved JPG-PowerShell polyglot image: jpws_10a2f7c934bd1.jpg (121098 bytes).
+Checking cover image for comment-block close sequences "#>" (0x23, 0x3E).
+
+Image will be progressively recompressed first; dimensions will only be reduced if needed.
+
+Recompress:-
+
+Chroma:  4:4:4 (fast)
+Quality: 90%
+Width:   900
+Height:  604
+
+Saved JPG-PowerShell polyglot image: jpws_e00c002f41d86.jpg (272720 bytes).
+
+Comment-block close sequences successfully removed from image.
+
+Please check to make sure size & quality of cover image is acceptable.
 
 Complete!
 ```
-https://github.com/user-attachments/assets/f5b87dbf-885e-4cb5-a70c-5879c82f7e20
+https://github.com/user-attachments/assets/a096bc4b-79ab-41e4-af9a-50c5a222aee6  
 
 ## How It Works
 

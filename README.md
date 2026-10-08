@@ -2,13 +2,17 @@
 
 ***This is an experimental Rust port of my C++ polyglot tool [***jpws***](https://github.com/CleasbyCode/jpws)***
 
-Embed a ***PowerShell*** script within a ***JPG*** image to create a postable ***JPG-PowerShell*** polyglot file.
+A simple Linux tool used to embed a raw ***PowerShell*** script within a ***JPG*** image to create a tweetable & executable ***JPG-PowerShell*** polyglot file.
 
-![Demo Image](https://github.com/CleasbyCode/jpws/blob/main/demo_image/jpws_59c8d64131c8e.jpg)
+![Demo Image](https://github.com/CleasbyCode/jpws/blob/main/demo_image/dragon.jpg)
 
 **Credits:**
 * Image "Rainbow Dragon" — [Duncan Crombie / @theartofweb](https://x.com/theartofweb)
 * PowerShell "text-sine.ps1" — [Darren Shaw / @gierrofo](https://x.com/gierrofo)
+
+```console
+$ pwsh dragon.jpg -Music
+```
 
 ## Usage (***Linux***)
 

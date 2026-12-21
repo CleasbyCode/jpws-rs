@@ -1,370 +1,150 @@
 # jpws-rs
 
-***This is an experimental Rust port of my C++ polyglot tool [***jpws***](https://github.com/CleasbyCode/jpws)***
+`jpws-rs` is an experimental Linux port of [jpws](../README.md). It creates a new progressive JPEG containing a PowerShell script. The same file can display as an image and run as a script.
 
-A simple Linux CLI tool used to embed a raw ***PowerShell*** script within a ***JPG*** image to create a tweetable & executable ***JPG-PowerShell*** polyglot file.
+![Rainbow Dragon demo](https://github.com/CleasbyCode/jpws/blob/main/demo_image/dragon.jpg)
 
-![Demo Image](https://github.com/CleasbyCode/jpws/blob/main/demo_image/dragon.jpg)
+“Rainbow Dragon” by [Duncan Crombie](https://x.com/theartofweb). Original `text-sine.ps1` by [Darren Shaw](https://x.com/gierrofo).
 
-**Credits:**
-* Image "Rainbow Dragon" — [Duncan Crombie / @theartofweb](https://x.com/theartofweb)
-* PowerShell "text-sine.ps1" — [Darren Shaw / @gierrofo](https://x.com/gierrofo)
+## Security
 
-```console
-$ pwsh dragon.jpg -Music
+**Treat the output as executable code.** The encoder screens the script without running it. JPEG validation cannot verify authorship, integrity or safety. Running a polyglot gives its code your privileges. The script remains readable in plaintext, so keep secrets and personal information out of it.
+
+Verify the source and compare the entire file with a trusted original before unblocking or running it. Inspect the code and comment boundaries because changes elsewhere can expose additional commands. Leave unverified files blocked and do not run them.
+
+For automation, use an unprivileged account in a private working directory. Restrict input paths, isolate decoding from sensitive data and limit CPU, memory, runtime and concurrency. Symlink checks still allow absolute paths and `..` components.
+
+## Build on Linux
+
+Keep the full repository layout. The C resize shim includes a header from the sibling `src` tree, so copying only `rust_port` leaves a required dependency behind.
+
+```text
+jpws/
+├── src/stb_image/include/stb_image_resize2.h
+└── rust_port/
+    ├── Cargo.toml
+    ├── Cargo.lock
+    └── src/
 ```
 
-## Usage (***Linux***)
+Use current stable Rust and Cargo. The source uses the 2024 edition and [let chains stabilised in Rust 1.88](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/). That gives a lower bound of Rust 1.88. The manifest does not declare a minimum version, and the oldest working toolchain has not been tested.
 
-***jpws-rs*** is built with ***Cargo***. You need the ***Rust*** toolchain (`rustc`/`cargo`), a C compiler
-(the build compiles two small C shims via the `cc` crate), and the ***libjpeg-turbo*** / ***libjpeg*** development
-packages (linked through hand-written FFI bindings).
+Install a C compiler, linker and development files for TurboJPEG and libjpeg. On Debian or Ubuntu, use the following command.
 
-```console
-
-$ sudo apt install libturbojpeg0-dev libjpeg-dev build-essential
-
-$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-$ cargo build --release
-    
-$ sudo cp target/release/jpws-rs /usr/bin
-$ jpws-rs
-
-Usage: jpws-rs [-alt] <cover_image> <pwsh_script>
-       jpws-rs --info
-
-$ jpws-rs dragon.jpg sinewave.ps1
-
-Checking cover image for comment-block close sequences "#>" (0x23, 0x3E).
-
-Image will be progressively recompressed first; dimensions will only be reduced if needed.
-
-Recompress:-
-
-Chroma:  4:4:4 (fast)
-Quality: 90%
-Width:   900
-Height:  604
-
-Saved JPG-PowerShell polyglot image: jpws_e00c002f41d86.jpg (272720 bytes).
-
-Comment-block close sequences successfully removed from image.
-
-Please check to make sure size & quality of cover image is acceptable.
-
-Complete!
-```
-https://github.com/user-attachments/assets/cd8521b9-154b-4b30-aa78-6aa65f7228a1
-
-https://github.com/user-attachments/assets/16652459-fa31-4247-833e-0d8516fdd400
-
-## How It Works
-
-*Note: When downloading images from ***X-Twitter***, always click the image in the post to ***FULLY EXPAND*** it before saving. This ensures you get the original size image with the embedded payload.*
-
-***jpws-rs*** creates a ***JPG-PowerShell*** polyglot: the same file is still a displayable ***JPG*** image, but ***PowerShell*** can also parse it as a script.
-The trick is ***PowerShell*** block comments. ***PowerShell*** ignores everything between:
-
-  ***<#***
-
-and:
-
-  ***#>***
-
-***JPG*** decoders ignore or tolerate the non-image data that ***jpws-rs*** uses for the ***PowerShell*** payload.  
-
-The ***PowerShell*** script works only if the comment boundaries survive the round trip through ***X-Twitter***.
-
-## High-Level Layout  
-
-(1) Opening ***PowerShell*** comment block
-
-***jpws-rs*** writes an opening ***"<#"*** sequence into the ***JFIF APP0*** area near the beginning of the file.
-The current bytes written at the ***JFIF*** comment-block location are:
-
-  ***58 54 57 0A 3C 23***
-
-That is:
-
-  ***XTW\n<#***
-
-The important part is the final ***"3C 23" ("<#")***.
-This makes ***PowerShell*** treat the following ***JPG*** header/profile bytes as comment text instead of executable code.
-
-***X-Twitter*** preserves this early ***JFIF*** area.
-
-![JFIF Image](https://github.com/CleasbyCode/jpws/blob/main/demo_image/first_block.png)  
-
-(2) ***PowerShell*** script inside the ***APP2/ICC*** profile
-
-The ***PowerShell*** payload is inserted into an ***APP2 ICC*** profile segment.  
-***X-Twitter*** preserves this first ***APP2/ICC*** segment, including the embedded script.
-
-The profile template contains a close-comment sequence before the script:
-
-  ***#>cls;***
-
-That closes the initial block comment and begins executable ***PowerShell***.  
-The user's script is inserted after that.
-
-After the script, the profile template opens another block comment:
-
-  ***<#***
-
-That comments out the rest of the ***JPG*** bytes until ***jpws-rs*** supplies the final close-comment sequence near the end of the file.  
-
-(3) Final close-comment tail
-
-***PowerShell*** requires the final block comment to be closed. Therefore ***jpws-rs*** must place a final "#>" near the end of the ***JPG***.
-
-This is the fragile part.
-
-***jpws-rs*** currently overwrites the last 10 bytes of compressed image data before the ***JPG*** EOI marker (FF D9).  
-
-It does not insert an extra ***JPG*** marker segment for the tail, because ***X-Twitter*** strips post-scan ***COM*** segments and a second post-scan ***APP2/ICC-style*** segment.
-
-The default tail bytes are currently:
-
-  ***9E 23 3E 0D 23 00 00 20 20 00***
-
-The ***"-alt"*** option tail bytes are currently:
-
-  ***00 20 20 00 00 23 3E 0D 23 9E***
-
-These byte strings are written immediately before:
-
-  ***FF D9***
-
-The important bytes are:
-
-  ***23 3E***
-
-which is ***"#>"***.
-
-The following:
-
-  ***0D 23***
-
-is intentional. It starts a new line and then a ***PowerShell*** line comment, so if
-extra bytes after the close marker survive, they are more likely to be ignored by ***PowerShell***.
-
-![BEFORE Image](https://github.com/CleasbyCode/jpws/blob/main/demo_image/before_tweet.png)
-
-## Cover Image Compatibility
-
-The cover image must not contain any ***"#>" (0x23, 0x3E)*** byte sequence, apart from the ***jpws-rs*** required sequences.  
-
-If the cover image contains a close-comment "#>" sequence, ***PowerShell*** will close the comment too early and then try to execute ***JPG*** bytes and the script will fail.
-
-***jpws-rs*** checks for these sequences and modifies the cover image when needed.
-
-The current process is:
-
-1. Validate the input ***JPG***.
-2. Apply ***EXIF*** orientation if needed.
-3. Strip/canonicalize leading metadata.
-4. Convert the cover image to progressive ***JPG***.
-5. Replace the leading header with the clean ***JFIF*** layout ***jpws-rs*** expects.
-6. Search the resulting ***JPG*** bytes for ***"#>"***.
-
-If no ***"#>"*** sequence remains, the image can be used.
-
-If the byte sequence ***"#>"*** is still present, ***jpws-rs*** first tries same-dimension recompression.  
-It uses progressive ***4:4:4 JPG*** only, trying these ***DCT*** variants:
-
-  ***4:4:4 fast***  
-  ***4:4:4 accurate***
-
-Quality starts at 97 and decreases down to 75. At quality 96 and above, only the ***4:4:4 accurate*** variant is used, because ***libjpeg-turbo*** uses accurate ***DCT*** at those high quality levels even when fast ***DCT*** is requested.
-
-If same-dimension recompression still cannot remove the ***"#>"*** byte sequences, ***jpws-rs*** tries resizing.    
-
-Each resize attempt reduces the shorter dimension by one more pixel, scaling the other dimension proportionally, up to 300 attempts.  
-Resize encoding also uses progressive ***4:4:4*** only, with the same fast/accurate variants.  
-
-Quality is reduced by 2 every 15 resize attempts.
-
-The image dimensions must stay at least 400x400 pixels.
-
-## Tail Validation
-
-After the cover image is compatible, ***jpws-rs*** patches the final tail bytes and then builds the full polyglot image in memory.
-
-It then asks ***libjpeg*** to decode the full output and records warnings.
-
-The warning check is only a local heuristic. It is not a perfect ***X-Twitter*** simulation.
-
-***jpws-rs*** treats these as unsafe:
-
-  ***extraneous bytes before marker 0xD9***
-  ***premature EOF***
-  ***fatal JPEG decode errors***
-
-If one of those appears, ***jpws-rs*** prints a warning but still keeps the tail-patched image as-is. It no longer re-encodes the cover image in response to a tail warning: re-encoding was found to reduce ***X-Twitter*** compatibility, because the re-encoded compressed data was less likely to preserve the final ***"#>"*** through ***X-Twitter's*** processing. Once the cover image is comment-block free, it is left untouched.
-
-***jpws-rs*** treats this warning as expected:
-
-  ***premature end of data segment***
-
-That warning is normal for many successful tail-patched images.  
-
-Outputs with ***"premature end of data segment"*** have been more likely to survive ***X-Twitter*** than outputs with ***"extraneous bytes before marker 0xD9"***.
-
-This is not a guarantee. It is just the best local signal found so far.
-
-## What X-Twitter Appears To Do
-
-***X-Twitter's*** exact ***JPG*** processing is not known.
-
-Current observations:
-
-* Progressive ***JPGs*** within size and dimension limits are often not fully re-encoded.
-* The early ***JFIF*** area containing the opening ***"<#"*** is preserved in tests.
-* The first ***APP2/ICC*** profile segment containing the ***PowerShell*** script is preserved in tests.
-* Extra ***COM*** marker segments near the end of the ***JPG*** are stripped.
-* A second ***APP2/ICC-style*** segment near the end was also stripped.
-* ***X-Twitter*** may rewrite or normalize the final compressed entropy bytes near ***EOI***. Often the final ***"#>"*** survives, but sometimes it does not.
-* Some failures modify only the final tail area; other images may be processed differently.
-
-Because of this, ***jpws-rs*** cannot currently predict success with certainty. The only reliable test is still:
-
-1. Create the ***jpws-rs*** output.
-2. Post it to ***X-Twitter***.
-3. Open/expand the posted image.
-4. Download the expanded image.
-5. Check whether the final ***"#>"*** tail correctly survived and whether the ***PowerShell*** script still runs.
-
-Always click the posted image to fully expand it before saving. Otherwise you may download a resized, payload-free variant instead of the original-size image.
-
-## Default vs -alt
-
-Use the default mode first:
-
-  ***$ jpws-rs cover_image.jpg script.ps1***
-
-If the downloaded ***X-Twitter*** image no longer contains a correct / working final tail, try:
-
-  ***$ jpws-rs -alt cover_image.jpg script.ps1***
-
-The two modes place the final ***"#>"*** in different positions within the last 10 bytes before ***EOI***.  
-Some images that fail with one tail layout will work with the other.
-
-If both fail, the practical options are:
-
-  Try a different cover image.  
-  Crop or scale the image externally and run ***jpws-rs*** again.  
-  Re-save the image through an editor, then run ***jpws-rs*** again.  
-  Generate several ***jpws-rs*** outputs and test them through ***X-Twitter***.
-
-## Executing Embedded PowerShell Script
-
-The easiest way to download the image from ***X-Twitter*** and run the embedded ***PowerShell*** script is to use ***wget*** for Linux and ***iwr*** for Windows.
-**Make sure ***PowerShell*** is installed on your Linux PC.**
-
-You will first need to get the image link address from ***X-Twitter***, after you have posted the image.
-
-Click the image in the post to fully expand it, then ***right-click*** on the image and select "***Copy image address***" from the menu.  
-
-You can then paste the image address as part of the ***wget*** or ***iwr*** command, for example:
-
-Linux:
-```console
-$ wget -O game.jpg "https://pbs.twimg.com/media/GhZTR8BXgAACc9Q?format=jpg&name=medium";pwsh game.jpg <script_arguments>
+```sh
+sudo apt install build-essential libturbojpeg0-dev libjpeg-dev
 ```
 
-Windows:
-```console
-G:\demo> iwr -OutFile Game.ps1 "https://pbs.twimg.com/media/GhZTR8BXgAACc9Q?format=jpg&name=medium";.\Game.ps1 <script_arguments>
+If you need Rust, follow the [official rustup instructions](https://www.rust-lang.org/tools/install). The shell installer uses `curl` (`sudo apt install curl`). After a default installation, open a new terminal or run `. "$HOME/.cargo/env"` in the current shell.
+
+Start at the repository root. Cargo needs access to the locked crates on the first build unless they are already cached.
+
+```sh
+cd rust_port
+rustc --version
+cargo --version
+cargo build --release --locked
+./target/release/jpws-rs --info
 ```
 
-Alternatively, just manually save/download the image from ***X-Twitter*** (Click image within the post to fully expand it before saving).
+The remaining examples assume the current directory is `rust_port` and Cargo uses its default target directory. To install the release binary on PATH, run `sudo install -m 0755 target/release/jpws-rs /usr/local/bin/jpws-rs`.
 
-To run the script embedded within the image using Linux, just enter the following command within a terminal.
+### Build settings
 
-```console
-$ pwsh your_downloaded_image_name.jpg <script_arguments>
-```
-For Windows, after downloading the image from ***X-Twitter***, you will need to rename the ***.jpg*** file extension to ***.ps1***, also, depending on the Windows/PowerShell execution policy,
-you will probably need to unblock the file before you can run the embedded script. 
+[`src/build.rs`](src/build.rs) compiles both C shims through the `cc` crate. These environment variables affect the C compilation only.
 
-```console
-G:\demo> ren your_downloaded_image_name.jpg your_downloaded_image_name.ps1 
-G:\demo> Unblock-File your_downloaded_image_name.ps1 
-G:\demo> powershell (or pwsh) -ExecutionPolicy Bypass -File .\your_downloaded_image_name.ps1 <script_arguments>
-```
+| Build setting | Effect |
+| --- | --- |
+| Default | Optimisation level 3 without requesting host-specific instructions |
+| `JPWS_OPT_SIZE=1` | Requests level `s` (typically `-Os`) for both shims |
+| `JPWS_NATIVE=1` | Requests `-march=native` where supported and enables the resizer's FMA path if the compiler probe reports `__FMA__` |
 
-Matrix Rain demo image. *(Script arguments: <-Music>)* (Note: Music does not work on Windows, only Linux).
-```
-$ pwsh matrix_rain.jpg -Music
-```
+For example, run `JPWS_OPT_SIZE=1 cargo build --release --locked`. Rust optimisation is controlled separately by Cargo's release profile. Native instructions can limit portability, and FMA rounding can change resized pixels, selected dimensions and runtime.
 
-![Demo Image2](https://github.com/CleasbyCode/jpws/blob/main/demo_image/matrix_rain.jpg)  
+## Usage
 
-
-Conway's Game of Life demo image.  
-*(Script arguments: <board_width> <board_height> <number_of_steps> <-Sound>*  
-
-![Demo Image3](https://github.com/CleasbyCode/jpws/blob/main/demo_image/game_of_life.jpg)  
-```
-$ pwsh game_of_life.jpg 132 33 500 -Sound
+```text
+jpws-rs [-alt] <cover_image> <pwsh_script>
+jpws-rs --info
 ```
 
-## Limits
+Use the bundled parity fixture for a first run. PowerShell is unnecessary for encoding.
 
-Current limits enforced by the program:  
+```sh
+./target/release/jpws-rs src/pwsh_scripts/G9RVg_rWEAAZXrk.jpeg src/pwsh_scripts/text_sine2.ps1
+```
 
- Cover image extension: .jpg, .jpeg, or .jfif  
- Cover image size: maximum 5 MB  
- Script extension: .ps1  
- Script size: maximum about 10 KB  
- 
- ***PowerShell*** scripts that use a top "script-level" ***param(...) block*** do ***not work reliably*** when embedded within an image.  
- 
- Depending on the script, the embedded ***param*** block is either ignored (the script still runs, but its named parameters do not bind) or it stops the script from running at all.  
- 
- This is because the embedded script runs after a leading ***"cls;"***, so the ***param*** block is no longer the first statement, and only comments or blank lines (and sometimes a #requires statement) are allowed before it.  
- 
- ***jpws-rs*** detects a leading ***param*** block and prints a warning, but still generates the image.  
- 
- To read runtime switches, use ***$args*** instead, e.g. ***$Music = $args -contains '-Music'***.  
- 
- A ***param*** block inside a function, rather than at the top of the script, is fine.  
-  
-Cover image dimensions: at least 400x400 pixels  
-Cover image dimensions: no more than 8192 pixels in either dimension  
-Cover image pixels: no more than 25 megapixels
+The encoder leaves both inputs untouched and reports a new `jpws_<random-suffix>.jpg` in the current directory. It requests mode `0600`, subject to the process umask. Use a private directory. Where supported, the encoder stages the file anonymously with `O_TMPFILE`. The hidden `.jpws_tmp_*` fallback checks inode identity before and after publication. Neither path replaces an existing file.
 
-## Summary
+The encoder syncs the file before publication and the directory afterwards. It tolerates `EINVAL` and `EOPNOTSUPP` for unsupported directory sync. Other directory sync failures and staging cleanup errors can leave a published file even when the command reports an error.
 
-***jpws-rs*** works by:  
+https://github.com/user-attachments/assets/f5b87dbf-885e-4cb5-a70c-5879c82f7e20
 
-Opening a ***PowerShell*** block comment near the start of the ***JPG***.  
-Storing the ***PowerShell*** script inside an ***APP2/ICC*** profile segment.  
-Reopening a ***PowerShell*** block comment after the script.  
-Closing that final block comment by patching a ***"#>"*** tail into the compressed image data immediately before ***FF D9***.  
-Keeping all generated ***JPGs*** progressive.  
-Recompressing/resizing the cover image with progressive ***4:4:4*** encoding until any ***"#>"*** byte sequences are removed.  
-Checking local ***JPG*** warnings and reporting (without re-encoding) when the tail shape looks unsafe.  
+### Input and output limits
 
-The method is inherently dependent on ***X-Twitter*** preserving a small patched tail.  
-The default and ***"-alt"*** option tails are both workarounds for that black-box behavior.
+| Item | Requirement |
+| --- | --- |
+| Cover | `.jpg`, `.jpeg` or `.jfif`, 134–5,242,880 bytes |
+| Image | YCbCr or grayscale, 400–8,192 pixels per axis, at most 25,000,000 pixels |
+| Script | UTF-8 `.ps1`, 10–9,812 bytes after stripping a leading UTF-8 BOM (up to 9,815 bytes with BOM) |
+| Paths | Regular files, case-insensitive extensions, no symlinks in any component |
+| Output | At most 5 MiB (5,242,880 bytes) including the profile |
 
-## Relationship To The C++ Version
+Quote paths containing spaces. The full path must be valid UTF-8 and free of control characters, Unicode line and paragraph separators and bidirectional formatting controls. Scripts with NUL bytes, malformed UTF-8 or UTF-16/UTF-32 BOMs are rejected.
 
-***jpws-rs*** is a from-scratch ***Rust*** port of the original C++ [***jpws***](https://github.com/CleasbyCode/jpws).   
+The JPEG header and `cls;` precede your code. Lexical checks reject recognised leading `using namespace`, `using module`, `using assembly`, `using command` and script-level attributes. A bare leading `param(...)` produces a warning when detected because parameter binding is unreliable here. Read arguments from `$args` or put parameter blocks inside functions. See [PowerShell compatibility](../README.md#powershell-compatibility) for limitations, including module classes and enumerations.
 
-It is designed to be byte-for-byte identical in its output (the generated polyglot is deterministic; only the random output filename differs).  
+## How it works
 
-The image pipeline uses hand-written FFI bindings to ***libjpeg-turbo*** plus two small C shims (`cshim/warning_check.c` and `cshim/stb_resize.c`) that include the same vendored ***stb*** header as the C++ version, so encoding, resizing and the tail warning check match the C++ tool exactly.
+The encoder rebuilds every cover, applies EXIF orientation and removes source metadata. It can accept an input containing `#>` because the premature delimiter check applies to candidate images. An initial coefficient transform can retain subsampling or grayscale. At 1 MiB or more of compressed scan data the encoder skips that transform. Pixel recompression uses progressive 4:4:4.
 
-## Third-Party Libraries
+The [file layout](../README.md#file-layout) uses a PowerShell block comment starting at byte offset 16, an APP2/ICC segment containing the script and a second comment that closes inside the last ten compressed bytes before EOI. The patch changes actual image data and may cause decoder warnings.
 
-This project makes use of the following third-party libraries:
+During [candidate selection](../README.md#cover-processing), the encoder screens patched JPEG coefficients, preferring a warning-free result. It keeps the first recoverable candidate in search order and may continue recompressing or resizing to find a clean result. It then decodes the complete assembled file into pixels. Fatal final errors prevent saving. Recoverable final warnings allow publication with a note.
 
-[stb_image_resize2](https://github.com/nothings/stb) by Sean Barrett (“nothings”) — the same vendored header used by the C++ version, compiled through the `cshim/stb_resize.c` shim.
+### Processing controls
 
-libjpeg-turbo (see [***LICENSE***](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md) file) — used through hand-written FFI bindings to `libturbojpeg`, with `libjpeg` for the tail warning check.
-{This software is based in part on the work of the Independent JPEG Group.}  
+- `JPWS_MAX_PIXEL_WORK` defaults to 2,000,000,000 pixel operations. The [work budget](../README.md#processing-budget) includes candidate inspection and excludes the final full decode. Exceeding it stops the search without saving. Set it to `0` to disable the limit.
+- `JPWS_STATS=1` prints a summary on standard error once the JPEG pipeline has run. Earlier validation failures can omit it. `first_fallback` counts from zero, including rejected candidates, or reads `none`. Progress shows the current attempt, which can differ from the saved result.
 
+## Sharing and running
 
-***Rust*** crates: [`libc`](https://crates.io/crates/libc) (system calls and C FFI types) and [`cc`](https://crates.io/crates/cc) (build-time compilation of the C shims).
+In past X/Twitter tests, some uploads retained the opening comment and first profile while losing later metadata or changing the final scan. Processing can change. Expanding a post can help avoid a preview but cannot establish that you received the original. Obtain the original-size variant where available and compare the download with your trusted local file.
+
+If the final comment changed, `-alt` selects a different tail layout. If neither layout survives, change the cover or its compression. Identical inputs, settings and builds normally produce the same bytes with a new random filename. Local decoding cannot predict platform behaviour.
+
+Follow the [download, verification and execution instructions](../README.md#downloading-and-running-an-embedded-script) for Linux or Windows. Use PowerShell 7.2 or newer for those examples. On Windows, `pwsh -File` requires a `.ps1` filename in those versions. Follow local execution policy.
+
+In Linux tests with PowerShell 7.5.4, bytes 0–15 before the comment caused one non-terminating `CommandNotFoundException` before `cls;` ran. The error remained on standard error and in `$Error`. Other hosts may behave differently. Investigate unexpected commands or additional errors.
+
+https://github.com/user-attachments/assets/2e49ea69-7e33-4b43-bcba-cb0a9678a4f7
+
+## Tests and parity
+
+Run Rust tests from `rust_port`.
+
+```sh
+cargo test --locked
+```
+
+The parity scripts also need the [C++ build dependencies](../README.md#build-on-linux), Bash, Python 3, Pillow and standard comparison utilities (`diff` and `cmp`). On Debian or Ubuntu, install `python3-pil` and `diffutils` if needed. Use matching default builds on the same machine.
+
+```sh
+unset JPWS_NATIVE JPWS_OPT_SIZE
+bash ../src/compile_jpws.sh
+cargo build --release --locked
+export JPWS_CPP_BIN="$PWD/../src/jpws"
+export JPWS_RUST_BIN="$PWD/target/release/jpws-rs"
+bash src/pwsh_scripts/parity_smoke.sh
+bash src/pwsh_scripts/golden_parity.sh
+```
+
+The smoke test compares normalised `--info` text, excluding build and usage sections. The golden suite compares output bytes for successful fixtures and checks exit codes and diagnostics for rejected inputs. Matching bytes are a parity goal for equivalent builds. Different platforms, libraries and compiler settings can affect results. These tests run locally without uploading anything.
+
+## Third-party libraries
+
+- Hand-written Rust bindings call [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md). [`warning_check.c`](src/cshim/warning_check.c) uses libjpeg for coefficient inspection and full decoding.
+- [`stb_resize.c`](src/cshim/stb_resize.c) includes the shared [stb_image_resize2 v2.50 header](../src/stb_image/include/stb_image_resize2.h). See the [bundled licence](../src/stb_image/LICENSE.md).
+- [`libc`](https://crates.io/crates/libc) supplies system calls and C types. [`cc`](https://crates.io/crates/cc) builds the C shims.
+
+This software is based in part on the work of the Independent JPEG Group.

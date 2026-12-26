@@ -2,7 +2,7 @@
 
 `jpws-rs` is an experimental Linux port of [jpws](../README.md). It creates a new progressive JPEG containing a PowerShell script. The same file can display as an image and run as a script.
 
-![Rainbow Dragon demo](https://github.com/CleasbyCode/jpws/blob/main/demo_image/dragon.jpg)
+![Rainbow Dragon demo](https://github.com/CleasbyCode/jpws-rs/blob/main/demo_image/rainbow_dragon_text_sine_powershell.jpg)
 
 “Rainbow Dragon” by [Duncan Crombie](https://x.com/theartofweb). Original `text-sine.ps1` by [Darren Shaw](https://x.com/gierrofo).
 

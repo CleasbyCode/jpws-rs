@@ -65,7 +65,7 @@ Usage: jpws-rs [-alt] <cover_image> <pwsh_script>
 With your cover saved as `rust_port/cover.jpg`, run the following from `rust_port`.
 
 ```sh
-$ jpws-rs cover.jpg src/pwsh_scripts/text_sine.ps1
+jpws-rs cover.jpg src/pwsh_scripts/text_sine.ps1
 ```
 
 The output is a new `jpws_<random-suffix>.jpg` in the current working directory. Input files are not overwritten. Output files are created with owner-only read/write permissions (`0600`), subject to the process umask.
@@ -202,7 +202,7 @@ Expanding the image helps avoid a preview, but does not prove that the downloade
 Use the default mode first. If the downloaded tail changed, try the other layout.
 
 ```sh
-$ jpws-rs -alt cover.jpg src/pwsh_scripts/text_sine.ps1
+jpws-rs -alt cover.jpg pwsh_scripts/text_sine.ps1
 ```
 
 If both modes fail, change the cover, crop or scale it, or re-save it with different compression before trying again. Repeating identical inputs and settings with the same build normally produces identical image bytes. Only the random output filename changes. Reposting those bytes may test platform variability, but does not create a new local encoding.
@@ -218,8 +218,8 @@ These examples use PowerShell 7.2 or newer. The shared CLI tests exercise a harm
 Use a fresh directory and the intended original-size image URL. In Bash on Linux with `wget` installed, download the image as follows.
 
 ```bash
-$ read -r -p 'Original-size image URL: ' image_url
-$ wget -O downloaded.jpg -- "$image_url"
+read -r -p 'Original-size image URL: ' image_url
+wget -O downloaded.jpg -- "$image_url"
 ```
 
 On Windows, use a PowerShell session. Since PowerShell 7.2, [`pwsh -File` requires a `.ps1` filename on Windows](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh?view=powershell-7.5).
@@ -246,7 +246,7 @@ Unblock-File -LiteralPath .\downloaded.ps1
 On Linux, `pwsh` accepts the JPEG extension.
 
 ```sh
-$ pwsh -File ./downloaded.jpg
+pwsh -File ./downloaded.jpg
 ```
 
 On Windows, use PowerShell 7 and the reviewed `.ps1` file.
@@ -266,13 +266,13 @@ The local `text_sine.ps1` (6,222 bytes) also fits. On Linux and macOS it require
 Rainbow Dragon
 
 ```sh
-$ pwsh -File demo_iamge/rainbow_dragon_text_sine_powershell.jpg -Music
+pwsh -File demo_iamge/rainbow_dragon_text_sine_powershell.jpg -Music
 ```
 
 Matrix Rain supports optional music on Linux.
 
 ```sh
-$ pwsh -File demo_image/matrix_rain_powershell.jpg -Music
+pwsh -File demo_image/matrix_rain_powershell.jpg -Music
 ```
 
 ![Matrix Rain demo](https://github.com/CleasbyCode/jpws/blob/main/demo_image/matrix_rain_powershell.jpg)
@@ -280,7 +280,7 @@ $ pwsh -File demo_image/matrix_rain_powershell.jpg -Music
 Conway's Game of Life takes the board width, board height, step count and optional `-Sound` switch.
 
 ```sh
-$ pwsh -File demo_image/game_of_life_powershell.jpg 200 60 1000 -Sound
+pwsh -File demo_image/game_of_life_powershell.jpg 200 60 1000 -Sound
 ```
 
 ![Game of Life demo](https://github.com/CleasbyCode/jpws/blob/main/demo_image/game_of_life_powershell.jpg)
@@ -290,10 +290,10 @@ $ pwsh -File demo_image/game_of_life_powershell.jpg 200 60 1000 -Sound
 Run the suites from `rust_port`. The CLI and golden suites are shared with the C++ version and take the Rust binary through an environment variable.
 
 ```sh
-$ cargo test --locked
-$ cargo build --release --locked
-$ JPWS="$PWD/target/release/jpws-rs" bash ../src/tests/run_cli_tests.sh
-$ JPWS_BIN="$PWD/target/release/jpws-rs" bash ../src/tests/run_golden_tests.sh
+cargo test --locked
+cargo build --release --locked
+JPWS="$PWD/target/release/jpws-rs" bash ../src/tests/run_cli_tests.sh
+JPWS_BIN="$PWD/target/release/jpws-rs" bash ../src/tests/run_golden_tests.sh
 ```
 
 The shared suites require the [C++ build dependencies](../README.md#build-on-linux), Python 3 and standard Linux shell utilities. The CLI suite uses `mkfifo` and `timeout`, and the golden suite requires `ffmpeg`. Installing `pwsh` enables the CLI suite's optional PowerShell parser checks as well as a harmless execution regression test (checking stdout, stderr, and exit status independently).
@@ -305,16 +305,16 @@ The shared suites require the [C++ build dependencies](../README.md#build-on-lin
 Matching the C++ output byte for byte is a goal for equivalent builds on the same machine. To compare one cover and script, build both versions with default settings and run each in its own directory.
 
 ```sh
-$ bash ../src/compile_jpws.sh
-$ work="$(mktemp -d)"
-$ mkdir "$work/cpp" "$work/rust"
-$ cover="$PWD/../src/tests/testdata/covers/cover.jpg"
-$ script="$PWD/src/pwsh_scripts/text_sine.ps1"
-$ cpp="$PWD/../src/jpws"
-$ rust="$PWD/target/release/jpws-rs"
-$ (cd "$work/cpp" && "$cpp" "$cover" "$script")
-$ (cd "$work/rust" && "$rust" "$cover" "$script")
-$ cmp "$work"/cpp/jpws_*.jpg "$work"/rust/jpws_*.jpg && echo identical
+bash ../src/compile_jpws.sh
+work="$(mktemp -d)"
+mkdir "$work/cpp" "$work/rust"
+cover="$PWD/../src/tests/testdata/covers/cover.jpg"
+script="$PWD/src/pwsh_scripts/text_sine.ps1"
+cpp="$PWD/../src/jpws"
+rust="$PWD/target/release/jpws-rs"
+(cd "$work/cpp" && "$cpp" "$cover" "$script")
+(cd "$work/rust" && "$rust" "$cover" "$script")
+cmp "$work"/cpp/jpws_*.jpg "$work"/rust/jpws_*.jpg && echo identical
 ```
 
 Different platforms, libraries and compiler settings can affect the result.

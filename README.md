@@ -10,7 +10,7 @@
 $ pwsh -File demo_image/rainbow_dragon_text_sine_powershell.jpg -Music
 ```
 
-See also the [C++ original](../README.md) and the [web edition](https://cleasbycode.co.uk/jpws/app/).
+See also the [C++ original](https://github.com/CleasbyCode/jpws) and the [web edition](https://cleasbycode.co.uk/jpws/app/).
 
 ## Security notice
 
@@ -24,7 +24,6 @@ See also the [C++ original](../README.md) and the [web edition](https://cleasbyc
 - Current stable Rust and Cargo. The source uses the 2024 edition and [let chains, stabilised in Rust 1.88](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/), so 1.88 is the lower bound. The oldest working toolchain has not been tested.
 - A C compiler and linker for the two small C shims.
 - TurboJPEG and libjpeg development packages.
-- The full repository. The resize shim includes `src/stb_image/include/stb_image_resize2.h` from the C++ tree, so copying only `rust_port` leaves a required file behind.
 - Encoding requires no PowerShell installation. The runtime examples use PowerShell 7.2 or newer.
 
 If you need Rust, follow the [official rustup instructions](https://www.rust-lang.org/tools/install). On Debian or Ubuntu, start at the repository root.

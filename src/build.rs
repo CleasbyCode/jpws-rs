@@ -42,5 +42,5 @@ fn main() {
     println!("cargo:rerun-if-env-changed=JPWS_OPT_SIZE");
     println!("cargo:rerun-if-changed=src/cshim/warning_check.c");
     println!("cargo:rerun-if-changed=src/cshim/stb_resize.c");
-    println!("cargo:rerun-if-changed=../src/stb_image/include/stb_image_resize2.h");
+    println!("cargo:rerun-if-changed=src/stb_image/include/stb_image_resize2.h");
 }

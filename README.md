@@ -30,19 +30,19 @@ See also the [C++ original](../README.md) and the [web edition](https://cleasbyc
 If you need Rust, follow the [official rustup instructions](https://www.rust-lang.org/tools/install). On Debian or Ubuntu, start at the repository root.
 
 ```sh
-$ sudo apt update
-$ sudo apt install git g++ curl pkg-config libturbojpeg0-dev libjpeg-dev
+sudo apt update
+sudo apt install git g++ curl libturbojpeg0-dev libjpeg-dev
 
-$ g++ --version   # confirm the reported version is 14 or newer
+g++ --version   # confirm the reported version is 14 or newer
 
-$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-$ source "$HOME/.cargo/env"
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
 
-$ git clone https://github.com/CleasbyCode/jpws-rs.git
-$ cd jpws-rs
+git clone https://github.com/CleasbyCode/jpws-rs.git
+cd jpws-rs
 
-$ cargo build --release --locked
-$ sudo cp target/release/jpws-rs /usr/bin
+cargo build --release --locked
+sudo cp target/release/jpws-rs /usr/bin
 ```
 
 Cargo downloads the locked crates on the first build unless they are already cached. 

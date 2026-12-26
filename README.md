@@ -7,7 +7,7 @@
 “Rainbow Dragon” image by [Duncan Crombie](https://x.com/theartofweb). Original `text-sine.ps1` script by [Darren Shaw](https://x.com/gierrofo).
 
 ```sh
-$ pwsh -File demo_image/rainbow_dragon_text_sine_powershell.jpg -Music
+pwsh -File demo_image/rainbow_dragon_text_sine_powershell.jpg -Music
 ```
 
 See also the [C++ original](https://github.com/CleasbyCode/jpws) and the [web edition](https://cleasbycode.co.uk/jpws/app/).
@@ -55,7 +55,7 @@ Cargo downloads the locked crates on the first build unless they are already cac
 
 ## Usage
 
-```sh
+```text
 $ jpws
 
 Usage: jpws-rs [-alt] <cover_image> <pwsh_script>

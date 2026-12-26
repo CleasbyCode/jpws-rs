@@ -55,7 +55,7 @@ static void jpws_stbir_free(void* ptr, void* user_data) {
 #define STBIR_MALLOC(size, user_data) jpws_stbir_malloc((size), (user_data))
 #define STBIR_FREE(ptr, user_data)    jpws_stbir_free((ptr), (user_data))
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
-#include "../../../src/stb_image/include/stb_image_resize2.h"
+#include "../stb_image/include/stb_image_resize2.h"
 #pragma GCC diagnostic pop
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC pop_options

@@ -30,9 +30,7 @@ If you need Rust, follow the [official rustup instructions](https://www.rust-lan
 
 ```sh
 sudo apt update
-sudo apt install git g++ curl libturbojpeg0-dev libjpeg-dev
-
-g++ --version   # confirm the reported version is 14 or newer
+sudo apt install git gcc libc6-dev curl libturbojpeg0-dev libjpeg-dev
 
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source "$HOME/.cargo/env"

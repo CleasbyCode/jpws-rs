@@ -6,6 +6,10 @@
 
 “Rainbow Dragon” image by [Duncan Crombie](https://x.com/theartofweb). Original `text-sine.ps1` script by [Darren Shaw](https://x.com/gierrofo).
 
+```sh
+$ pwsh -File demo_image/rainbow_dragon_text_sine_powershell.jpg -Music
+```
+
 See also the [C++ original](../README.md) and the [web edition](https://cleasbycode.co.uk/jpws/app/).
 
 ## Security notice

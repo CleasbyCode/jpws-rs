@@ -54,13 +54,13 @@ Cargo downloads the locked crates on the first build unless they are already cac
 ## Usage
 
 ```text
-$ jpws
+$ jpws-rs
 
 Usage: jpws-rs [-alt] <cover_image> <pwsh_script>
        jpws-rs --info
 ```
 
-With your cover saved as `rust_port/cover.jpg`, run the following from `rust_port`.
+With your cover saved as `cover.jpg` in the project root, run the following.
 
 ```sh
 jpws-rs cover.jpg src/pwsh_scripts/text_sine.ps1
@@ -200,7 +200,7 @@ Expanding the image helps avoid a preview, but does not prove that the downloade
 Use the default mode first. If the downloaded tail changed, try the other layout.
 
 ```sh
-jpws-rs -alt cover.jpg pwsh_scripts/text_sine.ps1
+jpws-rs -alt cover.jpg src/pwsh_scripts/text_sine.ps1
 ```
 
 If both modes fail, change the cover, crop or scale it, or re-save it with different compression before trying again. Repeating identical inputs and settings with the same build normally produces identical image bytes. Only the random output filename changes. Reposting those bytes may test platform variability, but does not create a new local encoding.
@@ -264,7 +264,7 @@ The local `text_sine.ps1` (6,222 bytes) also fits. On Linux and macOS it require
 Rainbow Dragon
 
 ```sh
-pwsh -File demo_iamge/rainbow_dragon_text_sine_powershell.jpg -Music
+pwsh -File demo_image/rainbow_dragon_text_sine_powershell.jpg -Music
 ```
 
 Matrix Rain supports optional music on Linux.
@@ -285,22 +285,27 @@ pwsh -File demo_image/game_of_life_powershell.jpg 200 60 1000 -Sound
 
 ## Tests and parity
 
-Run the suites from `rust_port`. The CLI and golden suites are shared with the C++ version and take the Rust binary through an environment variable.
+Run the Rust unit tests and release build from the project root (`jpws-rs`, or `rust_port` inside the full `jpws` repository):
 
 ```sh
 cargo test --locked
 cargo build --release --locked
+```
+
+When the C++ `jpws` source tree is also present (for example from `rust_port` in the full `jpws` repository), you can run the shared CLI and golden suites against the Rust binary:
+
+```sh
 JPWS="$PWD/target/release/jpws-rs" bash ../src/tests/run_cli_tests.sh
 JPWS_BIN="$PWD/target/release/jpws-rs" bash ../src/tests/run_golden_tests.sh
 ```
 
-The shared suites require the [C++ build dependencies](../README.md#build-on-linux), Python 3 and standard Linux shell utilities. The CLI suite uses `mkfifo` and `timeout`, and the golden suite requires `ffmpeg`. Installing `pwsh` enables the CLI suite's optional PowerShell parser checks as well as a harmless execution regression test (checking stdout, stderr, and exit status independently).
+The shared suites require the C++ build dependencies (see the [C++ README](https://github.com/CleasbyCode/jpws#build-on-linux)), Python 3 and standard Linux shell utilities. The CLI suite uses `mkfifo` and `timeout`, and the golden suite requires `ffmpeg`. Installing `pwsh` enables the CLI suite's optional PowerShell parser checks as well as a harmless execution regression test (checking stdout, stderr, and exit status independently).
 
-- Rust unit tests cover argument/file handling, bounds, orientation, profile lengths, optional work limits, tail safety and output publication.
+- Rust unit tests cover argument/file handling, bounds, orientation, profile lengths, optional work limits, tail safety, raw RGB resizer parity and output publication.
 - CLI tests cover argument/file handling, script-size boundaries, profile layout, and redirected progress output.
 - Golden tests check both stored fixtures and freshly generated outputs using structural checks and independent JPEG decoders.
 
-Matching the C++ output byte for byte is a goal for equivalent builds on the same machine. To compare one cover and script, build both versions with default settings and run each in its own directory.
+Matching the C++ output byte for byte is a goal for equivalent builds on the same machine. From `rust_port` inside the full `jpws` repository, build both versions with default settings and run each in its own directory.
 
 ```sh
 bash ../src/compile_jpws.sh
@@ -321,11 +326,11 @@ These suites test local behaviour. They do not upload images or establish curren
 
 ## Third-party libraries
 
-- [`stb_image_resize2`](https://github.com/nothings/stb), by Jeff Roberts (v2) and Jorge L Rodriguez, from the stb collection. The port shares the C++ tree's vendored header, [`src/stb_image/include/stb_image_resize2.h`](../src/stb_image/include/stb_image_resize2.h), **version 2.50**, through [`stb_resize.c`](src/cshim/stb_resize.c). See [the bundled license](../src/stb_image/LICENSE.md).
+- [`stb_image_resize2`](https://github.com/nothings/stb_image_resize), by Jeff Roberts (v2) and Jorge L Rodriguez. The port vendors its own copy at [`src/stb_image/include/stb_image_resize2.h`](src/stb_image/include/stb_image_resize2.h) (compiled via [`stb_resize.c`](src/cshim/stb_resize.c)), which is a **trimmed subset of version 2.50** retaining only the 3-channel RGB 8-bit sRGB (`STBIR_RGB` + `STBIR_TYPE_UINT8_SRGB`), clamped-edge, single-split Mitchell downsampling gather path (`1 <= output < input <= 8192` and vertical gather filter width `<= 128`, about a 32:1 vertical downscale limit), and kept byte-identical to the C++ tree's copy (verified by the unit tests when both trees are present). See [the bundled license](src/stb_image/LICENSE.md).
 - [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo), providing the TurboJPEG and libjpeg APIs via maintained system packages. Hand-written Rust bindings call TurboJPEG, and [`warning_check.c`](src/cshim/warning_check.c) uses libjpeg for coefficient inspection and full decoding. See its [license](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md).
 - [`libc`](https://crates.io/crates/libc), supplying system calls and C types.
 - [`cc`](https://crates.io/crates/cc), building the C shims.
 
-Keep distribution `libturbojpeg0-dev` / `libjpeg-dev` packages up to date for security fixes. After updating the shared `stb_image_resize2.h`, record the new version number here and in the [main README](../README.md#third-party-libraries), rebuild both versions and rerun the tests above.
+Keep distribution `libturbojpeg0-dev` / `libjpeg-dev` packages up to date for security fixes. When updating `stb_image_resize2.h` from upstream `nothings/stb_image_resize`, do not blindly overwrite it with the full upstream header — re-apply the `jpws` subset trim, keep both the C++ and Rust copies byte-identical, record the new version number here and in the [main README](../README.md#third-party-libraries), rebuild both versions and rerun the tests above.
 
 This software is based in part on the work of the Independent JPEG Group.

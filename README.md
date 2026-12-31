@@ -1,6 +1,6 @@
 # jpws-rs
 
-`jpws-rs` is an experimental Rust port of [jpws](../README.md), a Linux command-line tool that embeds a PowerShell script in a JPEG image. The resulting file is both an image and an executable script. If you share it on X/Twitter, check the downloaded copy for changes before using it.
+`jpws-rs` is an experimental Rust port of [jpws](../README.md), a Linux command-line tool that embeds a PowerShell script in a JPEG image. The resulting file is both an image and an executable script. If you share it on X-Twitter, check the downloaded copy for changes before using it.
 
 ![Rainbow Dragon demo](https://github.com/CleasbyCode/jpws/blob/main/demo_image/rainbow_dragon_text_sine_powershell.jpg)
 
@@ -70,7 +70,9 @@ The output is a new `jpws_<random-suffix>.jpg` in the current working directory.
 
 Use a trusted, private output directory. Where supported, `jpws-rs` stages the file anonymously with `O_TMPFILE` and publishes it through a descriptor link. Otherwise it uses a hidden `.jpws_tmp_*` file and checks inode identity before and after publication. Neither path replaces existing files.
 
-The encoder calls `fsync` on the file before publication and on the directory afterwards. It tolerates `EINVAL` and `EOPNOTSUPP` for unsupported directory sync. Other directory sync errors and failed staging cleanup can leave a published file even when the command reports failure.
+The encoder calls `fsync` on the file before publication and on the directory afterwards. It tolerates `EINVAL` and `EOPNOTSUPP` for unsupported directory sync. Other directory sync errors, post-publication verification errors, failed staging cleanup, and standard output write failures after publication can leave a published file on disk even when the command exits with status `1`; in each case standard error names the published file.
+
+`jpws-rs` exits with status `0` on success (including `--info`) and status `1` on any error — including invalid arguments, rejected inputs, processing or publication failures, and standard output write failures (such as a full destination or closed pipe).
 
 A recompression attempt can look like this.
 
@@ -183,14 +185,14 @@ The encoder assembles the selected image and profile, checks the tail placement 
 
 A fatal final decode error prevents saving. Recoverable final warnings produce a note and allow publication. Neither outcome predicts how an online service will process the file.
 
-## Sharing on X/Twitter
+## Sharing on X-Twitter
 
 The project's upload observations include preservation of the early JFIF comment and first APP2/ICC profile in tested images, removal of extra post-scan metadata segments, and changes to final scan bytes. Some progressive JPEGs were not fully re-encoded. These observations are undated. Platform processing can change.
 
 To check a particular result, follow these steps.
 
 1. Generate the output and inspect it locally.
-2. Post it to X/Twitter.
+2. Post it to X-Twitter.
 3. Expand the posted image before saving it or copying its image address.
 4. Obtain the original-size variant where available, rather than a preview or a URL explicitly requesting `name=medium`.
 5. Compare the download with your trusted local output using `cmp` or a trusted digest. If it differs, inspect the entire file, including the script and comment boundaries, before considering execution.
@@ -322,7 +324,7 @@ cmp "$work"/cpp/jpws_*.jpg "$work"/rust/jpws_*.jpg && echo identical
 
 Different platforms, libraries and compiler settings can affect the result.
 
-These suites test local behaviour. They do not upload images or establish current X/Twitter compatibility.
+These suites test local behaviour. They do not upload images or establish current X-Twitter compatibility.
 
 ## Third-party libraries
 

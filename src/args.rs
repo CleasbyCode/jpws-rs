@@ -35,7 +35,7 @@ pub fn parse_os(args: &[OsString]) -> Result<Option<ProgramArgs>, String> {
         return Ok(None);
     }
 
-    if args.len() != 3 || args[1].as_os_str() == OsStr::new("-alt") {
+    if args.len() != 3 {
         return Err(usage());
     }
 
@@ -133,7 +133,6 @@ mod tests {
         for bad in [
             vec!["jpws-rs", "-x", "cover.jpg", "script.ps1"],
             vec!["jpws-rs", "-alt"],
-            vec!["jpws-rs", "-alt", "cover.jpg"],
             vec!["jpws-rs", "-alt", "cover.jpg", "script.ps1"],
             vec!["jpws-rs", "-alt", "cover.jpg", "script.ps1", "extra"],
             vec!["jpws-rs", "--info", "extra"],

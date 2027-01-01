@@ -172,6 +172,49 @@ pub fn embed_refinement_tail(jpg: &[u8]) -> JpegTailEmbedResult {
 }
 
 #[cfg(test)]
+pub(crate) fn test_make_gradient_jpeg() -> Vec<u8> {
+    unsafe extern "C" {
+        fn jpws_test_encode_custom_sampling_jpeg(
+            pixels: *const u8,
+            width: libc::c_int,
+            height: libc::c_int,
+            h0: libc::c_int,
+            v0: libc::c_int,
+            h1: libc::c_int,
+            v1: libc::c_int,
+            h2: libc::c_int,
+            v2: libc::c_int,
+            grayscale: libc::c_int,
+            out_buf: *mut *mut u8,
+            out_size: *mut libc::c_ulong,
+        ) -> libc::c_int;
+        fn jpws_test_free(ptr: *mut libc::c_void);
+    }
+    const SIDE: usize = 408;
+    let mut pixels = vec![0u8; SIDE * SIDE * 3];
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            let off = (y * SIDE + x) * 3;
+            pixels[off] = (x % 256) as u8;
+            pixels[off + 1] = (y % 256) as u8;
+            pixels[off + 2] = ((x + y) % 256) as u8;
+        }
+    }
+    let (mut buf, mut sz) = (std::ptr::null_mut::<u8>(), 0 as libc::c_ulong);
+    let rc = unsafe {
+        jpws_test_encode_custom_sampling_jpeg(
+            pixels.as_ptr(), SIDE as libc::c_int, SIDE as libc::c_int,
+            1, 1, 1, 1, 1, 1, 0, &mut buf, &mut sz,
+        )
+    };
+    assert_eq!(rc, 0);
+    assert!(!buf.is_null() && sz > 0);
+    let out = unsafe { std::slice::from_raw_parts(buf, sz as usize) }.to_vec();
+    unsafe { jpws_test_free(buf.cast::<libc::c_void>()) };
+    out
+}
+
+#[cfg(test)]
 pub(crate) fn test_lossless_roundtrip(jpg: &[u8], preserve_app: bool) -> Vec<u8> {
     unsafe extern "C" {
         fn jpws_test_lossless_progressive_roundtrip(
@@ -245,15 +288,19 @@ mod tests {
 
     #[test]
     fn clean_jpeg_has_no_warnings_and_refinement_tail_is_idempotent() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/pwsh_scripts/G9RVg_rWEAAZXrk.jpeg");
-        if let Ok(jpg) = std::fs::read(path) {
-            assert!(!inspect_jpeg_full_decode(&jpg).has_unsafe_tail_warning());
+        let jpg = test_make_gradient_jpeg();
+        assert!(!inspect_jpeg_full_decode(&jpg).has_unsafe_tail_warning());
 
-            let embedded = embed_refinement_tail(&jpg);
-            assert_eq!(embedded.status, TailEmbedStatus::Ok);
-            assert!(!inspect_jpeg_full_decode(&embedded.bytes).has_unsafe_tail_warning());
-            assert!(embedded.bytes.ends_with(&[0xFF, 0xD9]));
-            assert_eq!(lossless_roundtrip(&embedded.bytes), embedded.bytes);
-        }
+        let embedded = embed_refinement_tail(&jpg);
+        assert_eq!(embedded.status, TailEmbedStatus::Ok);
+        assert!(!inspect_jpeg_full_decode(&embedded.bytes).has_unsafe_tail_warning());
+        assert!(embedded.bytes.ends_with(&[0xFF, 0xD9]));
+        assert_eq!(lossless_roundtrip(&embedded.bytes), embedded.bytes);
+
+        // Missing EOI marker triggers a recoverable warning.
+        let mut truncated = embedded.bytes.clone();
+        truncated.truncate(truncated.len() - 2);
+        let trunc_summary = inspect_jpeg_full_decode(&truncated);
+        assert!(trunc_summary.has_warning != 0 && trunc_summary.has_unsafe_tail_warning());
     }
 }

@@ -448,8 +448,7 @@ mod tests {
 
     #[test]
     fn validated_output_rejects_recoverable_warnings_and_roundtrips_completed_polyglot() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/pwsh_scripts/G9RVg_rWEAAZXrk.jpeg");
-        let Ok(mut cover) = std::fs::read(path) else { return };
+        let mut cover = crate::jpeg_warning_check::test_make_gradient_jpeg();
         crate::jpeg_process::ensure_image_compatible(&mut cover, MAX_IMAGE_FILE_SIZE, true).unwrap();
         let profile = build_profile_payload(&vec![b'A'; 16]).unwrap();
 

@@ -92,9 +92,9 @@ Set `JPWS_STATS=1` for a `jpws-stats:` line on standard error once processing ha
 
 ### Demo videos
 
-https://github.com/user-attachments/assets/f5b87dbf-885e-4cb5-a70c-5879c82f7e20
+https://github.com/user-attachments/assets/cd8521b9-154b-4b30-aa78-6aa65f7228a1
 
-https://github.com/user-attachments/assets/2e49ea69-7e33-4b43-bcba-cb0a9678a4f7
+https://github.com/user-attachments/assets/16652459-fa31-4247-833e-0d8516fdd400
 
 ## Input and output limits
 

@@ -15,10 +15,9 @@ See also the [C++ original](https://github.com/CleasbyCode/jpws) and the [web ed
 ## Security notice
 > [!WARNING]
 >- **Treat polyglots as executable files.** The encoder checks the JPEG and screens the script without running it. It cannot authenticate the file or determine whether the code is safe. Running it grants the code your privileges.
->- **Verify the entire file before unblocking or running it.** Check its source, compare it with a trusted copy and inspect the script and comment boundaries. Changes outside the script can expose additional code. If you cannot establish >trust, leave it blocked and do not run it.
+>- **Verify the entire file before unblocking or running it.** Check its source, compare it with a trusted copy and inspect the script and comment boundaries. Changes outside the script can expose additional code. If you cannot establish trust, leave it blocked and do not run it.
 >- **The script is public to anyone who receives the image.** Its bytes are stored in plaintext after removal of a leading UTF-8 BOM. Keep secrets and personal data out of the script.
->- For automated use, isolate decoding from sensitive data. Run as an unprivileged account in a private directory, restrict input paths and limit CPU, memory, runtime and concurrency. Rejecting symlinks still allows absolute paths and `..` >components.
-
+>- For automated use, isolate decoding from sensitive data. Run as an unprivileged account in a private directory, restrict input paths and limit CPU, memory, runtime and concurrency. Rejecting symlinks still allows absolute paths and `..` components.
 ## Build on Linux
 
 - Current stable Rust and Cargo. The source uses the 2024 edition and [let chains, stabilised in Rust 1.88](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/), so 1.88 is the lower bound. The oldest working toolchain has not been tested.
